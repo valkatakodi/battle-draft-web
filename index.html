@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en-us">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>Battle Draft</title>
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #0b1220;
+        touch-action: none;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      #frame {
+        position: fixed;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        background: #000;
+        box-shadow: 0 0 40px rgba(0, 0, 0, 0.6);
+      }
+      #unity-canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        outline: none;
+      }
+      #loading {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        background: #0b1220;
+        color: #e9eefc;
+        font-family: system-ui, -apple-system, sans-serif;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+      }
+      #loading-title {
+        font-size: 26px;
+      }
+      #loading-track {
+        width: 60%;
+        height: 12px;
+        border-radius: 6px;
+        background: #1f2a44;
+        overflow: hidden;
+      }
+      #loading-fill {
+        width: 0%;
+        height: 100%;
+        background: #f2b632;
+        transition: width 0.15s;
+      }
+      #loading-error {
+        display: none;
+        width: 80%;
+        text-align: center;
+        font-weight: 400;
+        font-size: 14px;
+        color: #ff9a9a;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="frame">
+      <canvas id="unity-canvas" tabindex="-1"></canvas>
+      <div id="loading">
+        <div id="loading-title">Battle Draft</div>
+        <div id="loading-track"><div id="loading-fill"></div></div>
+        <div id="loading-error"></div>
+      </div>
+    </div>
+    <script>
+      var portraitAspect = 9 / 19.5;
+      var maxPixelRatio = 2;
+      var isPhone = /iPhone|iPod|Android/i.test(navigator.userAgent);
+      var frame = document.getElementById("frame");
+
+      function fitFrame() {
+        var viewWidth = window.innerWidth;
+        var viewHeight = window.innerHeight;
+        if (isPhone) {
+          frame.style.width = viewWidth + "px";
+          frame.style.height = viewHeight + "px";
+          return;
+        }
+        var width = Math.min(viewWidth, viewHeight * portraitAspect);
+        var height = Math.min(viewHeight, width / portraitAspect);
+        frame.style.width = Math.floor(width) + "px";
+        frame.style.height = Math.floor(height) + "px";
+      }
+
+      fitFrame();
+      window.addEventListener("resize", fitFrame);
+
+      function showError(message) {
+        var error = document.getElementById("loading-error");
+        error.textContent = message;
+        error.style.display = "block";
+        document.getElementById("loading").style.display = "flex";
+      }
+
+      var buildUrl = "Build";
+      var config = {
+        arguments: [],
+        dataUrl: buildUrl + "/Web.data.unityweb",
+        frameworkUrl: buildUrl + "/Web.framework.js.unityweb",
+        codeUrl: buildUrl + "/Web.wasm.unityweb",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "Imperia Online",
+        productName: "Battle Draft",
+        productVersion: "0.1.0",
+        devicePixelRatio: Math.min(window.devicePixelRatio || 1, maxPixelRatio),
+        showBanner: function (message, type) {
+          if (type === "error") {
+            showError(message);
+          } else {
+            console.warn(message);
+          }
+        }
+      };
+
+      var script = document.createElement("script");
+      script.src = buildUrl + "/Web.loader.js";
+      script.onload = function () {
+        createUnityInstance(document.getElementById("unity-canvas"), config, function (progress) {
+          document.getElementById("loading-fill").style.width = Math.round(progress * 100) + "%";
+        }).then(function () {
+          document.getElementById("loading").style.display = "none";
+        }).catch(function (message) {
+          showError(message);
+        });
+      };
+      document.body.appendChild(script);
+    </script>
+  </body>
+</html>
